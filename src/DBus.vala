@@ -167,6 +167,12 @@ public class Notifications.Server : Object {
                     continue;
                 }
 
+                var action_name = "fdo." + action_group.add_action (id, actions[i]);
+                if (actions[i] == "default") {
+                    notification.default_action_name = action_name;
+                    continue;
+                }
+
                 var label = "";
                 if (i + 1 < actions.length) {
                     label = actions[i + 1].strip ();
@@ -174,12 +180,6 @@ public class Notifications.Server : Object {
 
                 if (label == "") {
                     warning ("action '%s' sent without a label, skipping…", actions[i]);
-                    continue;
-                }
-
-                var action_name = "fdo." + action_group.add_action (id, actions[i]);
-                if (actions[i] == "default") {
-                    notification.default_action_name = action_name;
                     continue;
                 }
 
