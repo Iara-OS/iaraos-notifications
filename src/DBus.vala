@@ -159,12 +159,19 @@ public class Notifications.Server : Object {
                 notification.buttons.add ({ label, action_name });
             }
 
-            if (!Application.settings.get_boolean ("do-not-disturb") || notification.priority == GLib.NotificationPriority.URGENT) {
-                var app_settings = new Settings.with_path (
-                    "io.elementary.notifications.applications",
-                    Application.settings.path.concat ("applications", "/", notification.app_id, "/")
-                );
+            var app_settings = new Settings.with_path (
+                "io.elementary.notifications.applications",
+                Application.settings.path.concat ("applications", "/", notification.app_id, "/")
+            );
 
+            if (
+                notification.priority == GLib.NotificationPriority.URGENT &&
+                !app_settings.get_boolean ("urgent")
+            ) {
+                notification.priority = GLib.NotificationPriority.NORMAL;
+            }
+
+            if (!Application.settings.get_boolean ("do-not-disturb") || notification.priority == GLib.NotificationPriority.URGENT) {
                 if (app_settings.get_boolean ("bubbles")) {
                     if (bubbles.has_key (id) && bubbles[id] != null) {
                         bubbles[id].notification = notification;
