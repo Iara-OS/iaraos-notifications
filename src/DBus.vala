@@ -146,6 +146,14 @@ public class Notifications.Server : Object {
                 Application.settings.path.concat ("applications", "/", notification.app_id, "/")
             );
 
+            if (app_settings.get_boolean ("ask") && !confirm_notification_permission (notification, app_settings)) {
+                if (bubbles.has_key (id)) {
+                    notification_closed (id, CloseReason.CLOSE_NOTIFICATION_CALL);
+                }
+
+                return id;
+            }
+
             if (
                 notification.priority == GLib.NotificationPriority.URGENT &&
                 !app_settings.get_boolean ("urgent")
@@ -224,6 +232,51 @@ public class Notifications.Server : Object {
         }
 
         return id;
+    }
+
+    private bool confirm_notification_permission (Notification notification, Settings app_settings) {
+        var app_name = notification.app_name;
+        if (app_name == "") {
+            app_name = _("This app");
+        }
+
+        var dialog = new Granite.MessageDialog (
+            _("Allow Notifications?"),
+            _("“%s” wants to send notifications. Allow this to show banners, play sounds, and keep missed notifications in Notification Center. If you deny it, notifications from this app will be blocked. You can change this later in System Settings > Notifications.").printf (app_name),
+            notification.primary_icon,
+            Gtk.ButtonsType.NONE
+        ) {
+            modal = true
+        };
+
+        dialog.add_button (_("Deny Notifications"), Gtk.ResponseType.CANCEL);
+
+        unowned var allow_button = (Gtk.Button) dialog.add_button (_("Allow Notifications"), Gtk.ResponseType.ACCEPT);
+        allow_button.add_css_class (Granite.CssClass.SUGGESTED);
+        allow_button.receives_default = true;
+        dialog.default_widget = allow_button;
+
+        var allowed = false;
+        var loop = new MainLoop ();
+
+        dialog.response.connect ((dialog, response) => {
+            allowed = response == Gtk.ResponseType.ACCEPT;
+            loop.quit ();
+        });
+
+        dialog.close_request.connect (() => {
+            loop.quit ();
+            return Gdk.EVENT_PROPAGATE;
+        });
+
+        dialog.present ();
+        loop.run ();
+        dialog.destroy ();
+
+        app_settings.set_boolean ("enabled", allowed);
+        app_settings.set_boolean ("ask", false);
+
+        return allowed;
     }
 
     private void send_confirmation (string icon_name, HashTable<string, Variant> hints) {
