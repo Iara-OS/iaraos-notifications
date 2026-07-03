@@ -198,7 +198,10 @@ public class Notifications.Server : Object {
                             return Gdk.EVENT_PROPAGATE;
                         });
                         bubbles[id].closed.connect ((res) => {
-                            if (res == CloseReason.EXPIRED && app_settings.get_boolean ("remember")) {
+                            if (
+                                (res == CloseReason.EXPIRED || res == CloseReason.DISMISSED) &&
+                                app_settings.get_boolean ("remember")
+                            ) {
                                 return;
                             }
 
