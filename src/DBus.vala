@@ -105,6 +105,9 @@ public class Notifications.Server : Object {
         }
 
         var id = (replaces_id != 0 ? replaces_id : ++id_counter);
+        if (replaces_id != 0) {
+            action_group.remove_actions (id);
+        }
 
         if (hints.contains (X_CANONICAL_PRIVATE_SYNCHRONOUS)) {
             send_confirmation (app_icon, hints);
@@ -164,15 +167,19 @@ public class Notifications.Server : Object {
                     continue;
                 }
 
-                var action_name = "fdo." + action_group.add_action (id, actions[i]);
-                if (actions[i] == "default") {
-                    notification.default_action_name = action_name;
+                var label = "";
+                if (i + 1 < actions.length) {
+                    label = actions[i + 1].strip ();
+                }
+
+                if (label == "") {
+                    warning ("action '%s' sent without a label, skipping…", actions[i]);
                     continue;
                 }
 
-                var label = actions[i + 1].strip ();
-                if (label == "") {
-                    warning ("action '%s' sent without a label, skipping…", actions[i]);
+                var action_name = "fdo." + action_group.add_action (id, actions[i]);
+                if (actions[i] == "default") {
+                    notification.default_action_name = action_name;
                     continue;
                 }
 
