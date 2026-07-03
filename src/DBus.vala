@@ -138,6 +138,26 @@ public class Notifications.Server : Object {
                 }
             }
 
+            var app_settings = new Settings.with_path (
+                "io.elementary.notifications.applications",
+                Application.settings.path.concat ("applications", "/", notification.app_id, "/")
+            );
+
+            if (
+                notification.priority == GLib.NotificationPriority.URGENT &&
+                !app_settings.get_boolean ("urgent")
+            ) {
+                notification.priority = GLib.NotificationPriority.NORMAL;
+            }
+
+            if (!app_settings.get_boolean ("enabled")) {
+                if (bubbles.has_key (id)) {
+                    notification_closed (id, CloseReason.CLOSE_NOTIFICATION_CALL);
+                }
+
+                return id;
+            }
+
             // validate actions
             for (var i = 0; i < actions.length; i += 2) {
                 if (actions[i] == "") {
@@ -157,18 +177,6 @@ public class Notifications.Server : Object {
                 }
 
                 notification.buttons.add ({ label, action_name });
-            }
-
-            var app_settings = new Settings.with_path (
-                "io.elementary.notifications.applications",
-                Application.settings.path.concat ("applications", "/", notification.app_id, "/")
-            );
-
-            if (
-                notification.priority == GLib.NotificationPriority.URGENT &&
-                !app_settings.get_boolean ("urgent")
-            ) {
-                notification.priority = GLib.NotificationPriority.NORMAL;
             }
 
             if (!Application.settings.get_boolean ("do-not-disturb") || notification.priority == GLib.NotificationPriority.URGENT) {
